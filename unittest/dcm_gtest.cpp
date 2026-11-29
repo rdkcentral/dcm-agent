@@ -183,8 +183,7 @@ TEST_F(DcmDaemonMainInitTest, MainInit_AllComponentsInitializeSuccessfully_Succe
 }
 
 TEST_F(DcmDaemonMainInitTest, MainInit_CheckDemonStatus_Fail) {
-    std::string pidContent = std::to_string(getpid()) + "\n";
-    CreateFile(DCM_PID_FILE, pidContent.c_str());
+    CreateFile(DCM_PID_FILE, "1\n");
     INT32 result = dcmDaemonMainInit(&dcmHandle);
     EXPECT_EQ(result, DCM_FAILURE);
     EXPECT_TRUE(dcmHandle.isDCMRunning);
