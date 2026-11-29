@@ -183,8 +183,13 @@ TEST_F(DcmDaemonMainInitTest, MainInit_AllComponentsInitializeSuccessfully_Succe
 }
 
 TEST_F(DcmDaemonMainInitTest, MainInit_CheckDemonStatus_Fail) {
+    std::string pidContent = std::to_string(getpid()) + "\n";
+    CreateFile(DCM_PID_FILE, pidContent.c_str());
     INT32 result = dcmDaemonMainInit(&dcmHandle);
     EXPECT_EQ(result, DCM_FAILURE);
+    EXPECT_TRUE(dcmHandle.isDCMRunning);
+
+    RemoveFile(DCM_PID_FILE);
 }
 
 TEST_F(DcmDaemonMainInitTest, MainInit_NullHandle_Failure) {
@@ -339,7 +344,7 @@ protected:
     
     void TearDown() override {
         system("rm -rf /tmp/test_dcm");
-        system("rm -f /var/run/dcm.pid");
+        remove(DCM_PID_FILE);
         cleanupTestComponents();
     }
     
@@ -368,15 +373,14 @@ protected:
     
 public:  // Make public for test access
     void createPIDFile() {
-        FILE* pidFile = fopen("/var/run/dcm.pid", "w");
-        if (pidFile) {
-            fprintf(pidFile, "%d\n", getpid());
-            fclose(pidFile);
-        }
+        FILE* pidFile = fopen(DCM_PID_FILE, "w");
+        ASSERT_NE(pidFile, nullptr);
+        fprintf(pidFile, "%d\n", getpid());
+        fclose(pidFile);
     }
     
     bool pidFileExists() {
-        return access("/var/run/dcm.pid", F_OK) == 0;
+        return access(DCM_PID_FILE, F_OK) == 0;
     }
     
     DCMDHandle testHandle;
