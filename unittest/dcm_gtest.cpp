@@ -183,7 +183,7 @@ TEST_F(DcmDaemonMainInitTest, MainInit_AllComponentsInitializeSuccessfully_Succe
 }
 
 TEST_F(DcmDaemonMainInitTest, MainInit_CheckDemonStatus_Fail) {
-    CreateFile(DCM_PID_FILE, "1\n");
+    createPIDFile();
     INT32 result = dcmDaemonMainInit(&dcmHandle);
     EXPECT_EQ(result, DCM_FAILURE);
     EXPECT_TRUE(dcmHandle.isDCMRunning);
