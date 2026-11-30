@@ -84,7 +84,7 @@ protected:
     {
         FILE* pidFile = fopen(DCM_PID_FILE, "w");
         ASSERT_NE(pidFile, nullptr);
-        fprintf(pidFile, "%d\n", getpid());
+        fprintf(pidFile, "%d", getpid());
         fclose(pidFile);
     }
 
