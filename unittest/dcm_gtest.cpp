@@ -80,6 +80,14 @@ protected:
         ofs << content;
     }
 
+    void createPIDFile()
+    {
+        FILE* pidFile = fopen(DCM_PID_FILE, "w");
+        ASSERT_NE(pidFile, nullptr);
+        fprintf(pidFile, "%d\n", getpid());
+        fclose(pidFile);
+    }
+
     void RemoveFile(const char* filename) {
         std::remove(filename);
     }
