@@ -84,6 +84,11 @@ void* dcmSchedulerThread(void *arg)
             currentTime = _now.tv_sec;
 
             timeOffset = dcmCronParseGetNext(&pDCMSched->parseData, currentTime);
+            //Prevents scheduler from using invalid timestamp
+            if (timeOffset == CRON_INVALID_INSTANT) {
+                DCMWarn("%s Invalid cron schedule\n", pDCMSched->name);
+                continue;
+             }
             _now.tv_sec += (timeOffset - currentTime);
 
             // Wait with predicate re-check under lock to handle spurious wakeups
