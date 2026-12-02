@@ -268,15 +268,31 @@ static INT32 dcmSettingStoreTempConf(INT8 *pConffile, INT8 *pTempConf, INT8 *pOp
         return DCM_FAILURE;
     }
 
-    FILE *fp_out = fopen(pTempConf, "w");
+    int fd = open(pTempConf, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
+    if (fd < 0) {
+       ret = DCM_FAILURE;
+       DCMError("Unable to open tmp file: %s\n", pTempConf);
+       goto exit1;
+    }
+   
+    FILE *fp_out = fdopen(fd, "w");
     if (fp_out == NULL) {
+        close(fd);
         ret = DCM_FAILURE;
         DCMError("Unable to open tmp file: %s\n", pTempConf);
         goto exit1;
     }
 
-    fp_out_opt = fopen(pOptConf, "w");
+    fd = open(pOptConf, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
+    if (fd < 0) {
+        ret = DCM_FAILURE;
+        DCMError("Unable to open out file: %s\n", pOptConf);
+        goto exit2;
+    }
+  
+    fp_out_opt = fdopen(pOptConf, "w");
     if (fp_out_opt == NULL) {
+        close(fd);
         ret = DCM_FAILURE;
         DCMError("Unable to open out file: %s\n", pOptConf);
         goto exit2;
