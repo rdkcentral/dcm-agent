@@ -476,6 +476,7 @@ static INT32 dcmSettingSaveMaintenance(INT8 *pCronptr, INT8* pTimeZone)
     }
 
     ptr = buffmin;
+    size_t remaining = sizeof(buffmin) - 1;
     for(i = 0; i < strlen(pCronptr); i++) {
         if(pCronptr[i] == ' ') {
             count++;
@@ -483,9 +484,13 @@ static INT32 dcmSettingSaveMaintenance(INT8 *pCronptr, INT8* pTimeZone)
                 break;
             }
             ptr = buffhr;
+            remaining = sizeof(buffhr) - 1;
             continue;
         }
+      if(remaining > 0) {
         *ptr++ = pCronptr[i];
+         remaining--;
+      }
     }
 
     fprintf(fp, "start_hr=\"%d\"\n", atoi(buffhr));
@@ -753,7 +758,8 @@ INT8* dcmSettingsGetUploadURL(VOID *pHandle)
 /* Add here */
 static BOOL isValidRdkPath(const char *path)
 {
-    if (path == NULL || path[0] != '/')
+    if (path == NULL || path[0] != '/')
+
         return 0;
 
     while (*path)
