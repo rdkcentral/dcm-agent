@@ -52,10 +52,16 @@
  * @brief Recursively remove directory and contents
  */
 static int remove_directory_recursive(const char *path)
-{
-    DIR *dir = opendir(path);
-    if (!dir) {
+{   
+    int fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+    if (fd < 0) {
         return remove(path);
+    }
+
+    DIR *dir = fdopendir(fd);
+    if (!dir) {
+       close(fd);
+       return -1;
     }
     
     struct dirent *entry;
@@ -66,15 +72,19 @@ static int remove_directory_recursive(const char *path)
         if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
             continue;
         }
-        
-        snprintf(filepath, sizeof(filepath), "%s/%s", path, entry->d_name);
-        
-        // Try as directory first, then as file (avoids TOCTOU race)
-        result = remove_directory_recursive(filepath);
-        if (result != 0) {
-            // If directory removal failed, try as regular file
-            result = unlink(filepath);
-        }
+        struct stat st;
+
+     if (fstatat(dirfd(dir), entry->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+       continue;
+     }
+
+      snprintf(filepath, sizeof(filepath), "%s/%s", path, entry->d_name);
+
+     if (S_ISDIR(st.st_mode)) {
+         result = remove_directory_recursive(filepath);
+     }else {
+       result = unlinkat(dirfd(dir), entry->d_name, 0);
+      }
         
         if (result != 0) {
             RDK_LOG(RDK_LOG_WARN, LOG_UPLOADSTB,
