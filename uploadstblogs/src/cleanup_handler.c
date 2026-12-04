@@ -550,22 +550,42 @@ bool create_block_marker(UploadPath path, int duration_seconds)
     }
     
     // Create the block marker file (touch equivalent)
-    FILE* block_file = fopen(block_filename, "w");
-    if (block_file) {
-        // Write a timestamp for reference
-        fprintf(block_file, "Block created at %ld for %d seconds\n", time(NULL), duration_seconds);
-        fclose(block_file);
-        
-        RDK_LOG(RDK_LOG_INFO, LOG_UPLOADSTB, 
-                "[%s:%d] Created block marker: %s (duration: %d seconds)\n", 
-                __FUNCTION__, __LINE__, block_filename, duration_seconds);
-        return true;
-    } else {
-        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB, 
-                "[%s:%d] Failed to create block marker %s: %s\n", 
+    int fd = open(block_filename,
+              O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW,
+              0600);
+
+    if (fd < 0) {
+        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+                "[%s:%d] Failed to create block marker %s: %s\n",
                 __FUNCTION__, __LINE__, block_filename, strerror(errno));
         return false;
-    }
+     }
+
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        close(fd);
+        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+                "[%s:%d] Refusing non-regular file: %s\n",
+                __FUNCTION__, __LINE__, block_filename);
+        return false;
+     }
+
+     FILE *block_file = fdopen(fd, "w");
+     if (!block_file) {
+         close(fd);
+         return false;
+     }
+
+      fprintf(block_file, "Block created at %ld for %d seconds\n",
+               time(NULL), duration_seconds);
+
+      fclose(block_file);
+
+      RDK_LOG(RDK_LOG_INFO, LOG_UPLOADSTB,
+              "[%s:%d] Created block marker: %s (duration: %d seconds)\n",
+              __FUNCTION__, __LINE__, block_filename, duration_seconds);
+
+      return true;
 }
 
 #ifdef GTEST_ENABLE
