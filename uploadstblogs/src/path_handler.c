@@ -22,9 +22,16 @@
  * @brief Upload path handling implementation
  */
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
+#include <fcntl.h>      // open(), O_RDONLY, O_NOFOLLOW
+#include <sys/stat.h>   // struct stat, fstat(), S_ISREG
+#include <unistd.h>     // close()
 #include "path_handler.h"
 #include "verification.h"
 #include "md5_utils.h"
