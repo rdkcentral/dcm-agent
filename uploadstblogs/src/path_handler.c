@@ -69,11 +69,19 @@ UploadResult execute_direct_path(RuntimeContext* ctx, SessionState* session)
     char *endpoint_url = (strlen(ctx->endpoint_url) > 0) ? 
                           ctx->endpoint_url : 
                           ctx->upload_http_link;
-    
-    if (!endpoint_url || strlen(endpoint_url) == 0) {
-        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
-                "[%s:%d] No valid upload URL configured (endpoint_url and upload_http_link both empty)\n",
+
+    if (!endpoint_url || endpoint_url[0] == '\0') {
+       RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+               "[%s:%d] No valid upload URL configured (endpoint_url and upload_http_link both empty)\n",
                 __FUNCTION__, __LINE__);
+       return UPLOADSTB_FAILED;
+    }
+
+    /* Reject non-HTTPS URLs */
+    if (strncmp(endpoint_url, "https://", 8) != 0) {
+        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+               "[%s:%d] Rejected non-HTTPS upload URL: %s\n",
+               __FUNCTION__, __LINE__, endpoint_url);
         return UPLOADSTB_FAILED;
     }
     
