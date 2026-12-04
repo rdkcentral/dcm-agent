@@ -270,14 +270,33 @@ static UploadResult attempt_proxy_fallback(RuntimeContext* ctx, SessionState* se
     char proxy_url[1024] = {0};
     
     const char* results_file = HTTP_RESULTS_FILE(session->strategy);
-    FILE* result_file = fopen(results_file, "r");
-    if (!result_file || !fgets(s3_url, sizeof(s3_url), result_file)) {
+    int fd = open(results_file, O_RDONLY | O_NOFOLLOW);
+    if (fd < 0) {
         RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+               "[%s:%d] Failed to securely open %s\n",
+               __FUNCTION__, __LINE__, results_file);
+        return UPLOADSTB_FAILED;
+     }
+
+     struct stat st;
+     if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
+         st.st_uid != geteuid()) {
+         close(fd);
+         return UPLOADSTB_FAILED;
+      }
+
+     FILE *result_file = fdopen(fd, "r");
+     if (!result_file) {
+         close(fd);
+         return UPLOADSTB_FAILED;
+      }
+     if (!fgets(s3_url, sizeof(s3_url), result_file)) {
+         RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
                 "[%s:%d] Could not read S3 URL from %s for proxy fallback\n",
                 __FUNCTION__, __LINE__, results_file);
         if (result_file) fclose(result_file);
         return UPLOADSTB_FAILED;
-    }
+     }
     fclose(result_file);
     
     // Remove trailing newline
