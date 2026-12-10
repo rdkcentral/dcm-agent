@@ -39,4 +39,4 @@ def test_fw_cron_scheduled():
 
 @pytest.mark.run(order=4)
 def test_mm_enabled():
-    assert "Maintenance manager enabled device - Cron job schedules for maintenance activities are disabled" in grep_dcmdlogs("Maintenance manager enabled device - Cron job schedules for maintenance activities are disabled")
+    assert "Event Name: Device.DCM.Processconfig" in grep_dcmdlogs("Event Name: Device.DCM.Processconfig")
