@@ -767,7 +767,9 @@ static int create_archive_with_options(RuntimeContext* ctx, SessionState* sessio
                  __FUNCTION__, __LINE__);
            return -1;
         }
-   
+
+    // gz owns the descriptor now; gzclose() below closes it
+    fd = -1;
 
     // Add all files from directory
     int ret = add_directory_to_tar(gz, source_dir, source_dir, archive_path);
