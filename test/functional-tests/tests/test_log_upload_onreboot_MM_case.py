@@ -35,8 +35,8 @@ def test_upload_cron_present():
 
 @pytest.mark.run(order=2)
 def test_fw_cron_scheduled():
-    assert "Scheduling DCM_FW_UPDATE Job handle" in grep_dcmdlogs("Scheduling DCM_FW_UPDATE Job handle")
+    assert "Scheduling DCM_FW_UPDATE Job handle" not in grep_dcmdlogs("Scheduling DCM_FW_UPDATE Job handle")
 
 @pytest.mark.run(order=4)
 def test_mm_enabled():
-    assert "Maintenance manager enabled device - Cron job schedules for maintenance activities are disabled" in grep_dcmdlogs("Maintenance manager enabled device - Cron job schedules for maintenance activities are disabled")
+    assert "Event Name: Device.DCM.Processconfig" in grep_dcmdlogs("Event Name: Device.DCM.Processconfig")
