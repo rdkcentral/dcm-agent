@@ -753,23 +753,27 @@ static int create_archive_with_options(RuntimeContext* ctx, SessionState* sessio
 
       }
 
-      gzFile gz = gzdopen(fd, "wb9");
+      // Created exclusively (0600, no symlink follow); close it and let zlib
+      // reopen the path so no raw descriptor is handed over to gzdopen().
+      close(fd);
+      gzFile gz = gzopen(archive_path, "wb9");
 
        if (!gz) {
-           close(fd);
-           if (!remove_file(archive_path)) {
-               RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
-                       "[%s:%d] Failed to remove empty archive: %s\n",
-                       __FUNCTION__, __LINE__, archive_path);
-           }
+           if (!remove_file(archive_path)) {
+
+               RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+
+                       "[%s:%d] Failed to remove empty archive: %s\n",
+
+                       __FUNCTION__, __LINE__, archive_path);
+
+           }
+
            RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
                    "[%s:%d] Failed to securely create gzip file\n",
                  __FUNCTION__, __LINE__);
            return -1;
         }
-
-    // gz owns the descriptor now; gzclose() below closes it
-    fd = -1;
 
     // Add all files from directory
     int ret = add_directory_to_tar(gz, source_dir, source_dir, archive_path);
