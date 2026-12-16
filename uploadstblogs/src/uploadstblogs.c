@@ -146,34 +146,20 @@ bool parse_args(int argc, char** argv, RuntimeContext* ctx)
     }
     
     if (argc >= 8 && argv[7]) {
-        // Parse TriggerType - accepts both string names and numeric IDs
+        // Parse TriggerType
         fprintf(stderr, "DEBUG: TriggerType (argv[7]) = '%s'\n", argv[7]);
-        
-        // Try numeric ID first (0-6)
-        int trigger_id = atoi(argv[7]);
-        if (trigger_id >= 0 && trigger_id <= 6 && strlen(argv[7]) <= 1) {
-            // Numeric ID provided
-            ctx->trigger_type = trigger_id;
-            fprintf(stderr, "DEBUG: Parsed numeric trigger_type = %d\n", ctx->trigger_type);
-        } else {
-            // String name provided
-            if (strcmp(argv[7], "cron") == 0) {
-                ctx->trigger_type = TRIGGER_SCHEDULED;  // 0
-            } else if (strcmp(argv[7], "manual") == 0) {
-                ctx->trigger_type = TRIGGER_MANUAL;  // 1
-            } else if (strcmp(argv[7], "reboot") == 0) {
-                ctx->trigger_type = TRIGGER_REBOOT;  // 2
-            } else if (strcmp(argv[7], "crash") == 0) {
-                ctx->trigger_type = TRIGGER_CRASH;  // 3
-            } else if (strcmp(argv[7], "debug") == 0) {
-                ctx->trigger_type = TRIGGER_DEBUG;  // 4
-            } else if (strcmp(argv[7], "ondemand") == 0) {
-                ctx->trigger_type = TRIGGER_ONDEMAND;  // 5
-            } else if (strcmp(argv[7], "MEMCAPTURE") == 0) {
-                ctx->trigger_type = TRIGGER_MEMCAPTURE;  // 6
-            }
-            fprintf(stderr, "DEBUG: Parsed string trigger_type = %d\n", ctx->trigger_type);
+        if (strcmp(argv[7], "cron") == 0) {
+            ctx->trigger_type = TRIGGER_SCHEDULED;
+        } else if (strcmp(argv[7], "ondemand") == 0) {
+            ctx->trigger_type = TRIGGER_ONDEMAND;
+        } else if (strcmp(argv[7], "manual") == 0) {
+            ctx->trigger_type = TRIGGER_MANUAL;
+        } else if (strcmp(argv[7], "reboot") == 0) {
+            ctx->trigger_type = TRIGGER_REBOOT;
+        } else if (strcmp(argv[7], "MEMCAPTURE") == 0) {
+            ctx->trigger_type = TRIGGER_MEMCAPTURE;
         }
+        fprintf(stderr, "DEBUG: trigger_type = %d\n", ctx->trigger_type);
     }
     
     if (argc >= 9 && argv[8]) {
