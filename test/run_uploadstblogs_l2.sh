@@ -24,6 +24,9 @@ export top_srcdir=`pwd`
 RESULT_DIR="/tmp/l2_test_report"
 TEST_DIR="functional-tests/tests"
 
+# Test helpers stop processes with SIGTERM instead of SIGKILL so gcov data is flushed
+export DCM_COVERAGE_MODE=1
+
 # Create result directory
 mkdir -p "$RESULT_DIR"
 
@@ -73,6 +76,9 @@ echo pwd
 mkdir -p /opt/logs
 mkdir -p /opt/logs/PreviousLogs
 touch /opt/logs/PreviousLogs/logupload.log
+
+# Baseline is normally created by run_l2.sh; create it here only when run standalone
+sh "$top_srcdir/test/l2_coverage.sh" ensure
 
 echo "====================================="
 echo "Running uploadSTBLogs L2 Test Suite"
@@ -146,6 +152,35 @@ echo "13. Running Sync Gate - Telemetry Prevlogs Sentinel Tests..."
 pytest -v --json-report --json-report-summary \
     --json-report-file $RESULT_DIR/sync_gate_telemetry_prevlogs.json test/functional-tests/tests/test_uploadstblogs_sync_gate_telemetry_prevlogs.py
 
+echo ""
+echo "14. Running DCM Strategy Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/dcm_strategy.json test/functional-tests/tests/test_uploadstblogs_dcm_strategy.py
+
+echo ""
+echo "15. Running On-Demand Strategy Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/ondemand_strategy.json test/functional-tests/tests/test_uploadstblogs_ondemand_strategy.py
+
+echo ""
+echo "16. Running RRD Strategy Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/rrd_strategy.json test/functional-tests/tests/test_uploadstblogs_rrd_strategy.py
+
+echo ""
+echo "17. Running HTTP Error Handling Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/http_errors.json test/functional-tests/tests/test_uploadstblogs_http_errors.py
+
+echo ""
+echo "18. Running CodeBig Fallback Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/codebig_fallback.json test/functional-tests/tests/test_uploadstblogs_codebig_fallback.py
+
+echo ""
+echo "19. Running Privacy Abort Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/privacy_abort.json test/functional-tests/tests/test_uploadstblogs_privacy_abort.py
 
 echo ""
 echo "====================================="
@@ -153,3 +188,6 @@ echo "Test Execution Complete"
 echo "====================================="
 echo "Results saved to: $RESULT_DIR"
 echo ""
+
+# Capture, filter and report L2 coverage (cumulative with run_l2.sh data)
+sh "$top_srcdir/test/l2_coverage.sh" report
