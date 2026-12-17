@@ -152,6 +152,35 @@ echo "13. Running Sync Gate - Telemetry Prevlogs Sentinel Tests..."
 pytest -v --json-report --json-report-summary \
     --json-report-file $RESULT_DIR/sync_gate_telemetry_prevlogs.json test/functional-tests/tests/test_uploadstblogs_sync_gate_telemetry_prevlogs.py
 
+echo ""
+echo "14. Running DCM Strategy Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/dcm_strategy.json test/functional-tests/tests/test_uploadstblogs_dcm_strategy.py
+
+echo ""
+echo "15. Running On-Demand Strategy Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/ondemand_strategy.json test/functional-tests/tests/test_uploadstblogs_ondemand_strategy.py
+
+echo ""
+echo "16. Running RRD Strategy Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/rrd_strategy.json test/functional-tests/tests/test_uploadstblogs_rrd_strategy.py
+
+echo ""
+echo "17. Running HTTP Error Handling Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/http_errors.json test/functional-tests/tests/test_uploadstblogs_http_errors.py
+
+echo ""
+echo "18. Running CodeBig Fallback Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/codebig_fallback.json test/functional-tests/tests/test_uploadstblogs_codebig_fallback.py
+
+echo ""
+echo "19. Running Privacy Abort Tests..."
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/privacy_abort.json test/functional-tests/tests/test_uploadstblogs_privacy_abort.py
 
 echo ""
 echo "====================================="
