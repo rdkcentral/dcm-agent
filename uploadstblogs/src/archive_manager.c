@@ -753,7 +753,13 @@ static int create_archive_with_options(RuntimeContext* ctx, SessionState* sessio
 
       }
 
-      gzFile gz = gzdopen(fd, "wb9");
+    // Coverity CID 70341 - RESOURCE_LEAK (leaked_handle on fd): False Positive.
+    // - On gzdopen() success, zlib takes ownership of fd.
+    // - On gzdopen() failure, fd is closed explicitly below (close(fd)).
+    // - After success, every path reaches gzclose(gz), which closes the
+    //   underlying descriptor, so fd must not be closed again.
+    // Coverity does not model the ownership transfer performed by gzdopen().
+    gzFile gz = gzdopen(fd, "wb9");
 
        if (!gz) {
            close(fd);
