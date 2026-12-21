@@ -768,14 +768,7 @@ static int create_archive_with_options(RuntimeContext* ctx, SessionState* sessio
            return -1;
         }
 
-    // Coverity CID 70341 (RESOURCE_LEAK / overwrite_var): False Positive.
-    // - On gzdopen() success, zlib takes ownership of fd.
-    // - On gzdopen() failure, fd is closed explicitly above (close(fd)).
-    // - On success, gzclose(gz) below closes the underlying descriptor.
-    // Setting fd = -1 only records the ownership transfer; no handle is leaked.
-    // Coverity does not model the ownership transfer performed by gzdopen().
-    // coverity[overwrite_var : FALSE]
-    fd = -1;
+    // gz owns the descriptor now; gzclose() below closes it
 
     // Add all files from directory
     int ret = add_directory_to_tar(gz, source_dir, source_dir, archive_path);
