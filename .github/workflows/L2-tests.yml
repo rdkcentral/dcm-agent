@@ -2,9 +2,9 @@ name: L2 Integration Tests
 
 on:
   pull_request:
-    branches: [ develop ]
+    branches: [ feature/l2cov ]
   push:
-    branches: [ develop ]
+    branches: [ feature/l2cov ]
 
 permissions:
   contents: write
