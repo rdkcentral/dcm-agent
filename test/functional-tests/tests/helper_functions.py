@@ -53,10 +53,18 @@ def grep_dcmdlogs(search: str):
     return search_result
 
 def kill_dcmd(signal: int=9):
-    print(f"Received Signal to kill dcmd {signal} with pid {get_pid('dcmd')}")
-    resp = subprocess.run(f"kill -{signal} {get_pid('dcmd')}", shell=True, capture_output=True)
+    # SIGKILL skips the gcov dump, so use SIGTERM when L2 coverage is collected
+    if os.environ.get("DCM_COVERAGE_MODE") and signal == 9:
+        signal = 15
+    pid = get_pid('dcmd')
+    print(f"Received Signal to kill dcmd {signal} with pid {pid}")
+    resp = subprocess.run(f"kill -{signal} {pid}", shell=True, capture_output=True)
     print(resp.stdout.decode('utf-8'))
     print(resp.stderr.decode('utf-8'))
+    for _ in range(50):
+        if not get_pid('dcmd'):
+            break
+        time.sleep(0.1)
     return ""
 
 def kill_telemetry(signal: int=9):
