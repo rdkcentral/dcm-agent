@@ -57,6 +57,7 @@ AM_CONDITIONAL([IS_RDKE_ENABLED],
                [test "x$IS_RDKE_ENABLED" = "xtrue"])
 
 AC_SUBST([RDKE_FLAG])
+dcmd_CFLAGS="$dcmd_CFLAGS $RDKE_FLAG"
 
 # Checks for libraries.
 AM_PROG_LIBTOOL
