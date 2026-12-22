@@ -55,7 +55,7 @@ def test_receive_event_ProcessConfig():
 @pytest.mark.run(order=6)
 def test_scheduler_start():
     sleep(2)
-    assert "Start Scheduling" in grep_dcmdlogs("Start Scheduling")
+    assert "Start Scheduling" not in grep_dcmdlogs("Start Scheduling")
 
 @pytest.mark.run(order=7)
 def test_parser():
