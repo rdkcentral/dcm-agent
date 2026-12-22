@@ -58,7 +58,11 @@ def kill_dcmd(signal: int=9):
         signal = 15
     pid = get_pid('dcmd')
     print(f"Received Signal to kill dcmd {signal} with pid {pid}")
-    resp = subprocess.run(f"kill -{signal} {pid}", shell=True, capture_output=True)
+    pids = pid.split()
+    if not pids or not all(value.isdigit() for value in pids):
+        print(f"Invalid dcmd pid: {pid}")
+        return ""
+    resp = subprocess.run(["kill", f"-{signal}", *pids], capture_output=True)
     print(resp.stdout.decode('utf-8'))
     print(resp.stderr.decode('utf-8'))
     for _ in range(50):
@@ -68,8 +72,13 @@ def kill_dcmd(signal: int=9):
     return ""
 
 def kill_telemetry(signal: int=9):
-    print(f"Received Signal to kill telemetry2_0 {signal} with pid {get_pid('telemetry2_0')}")
-    resp = subprocess.run(f"kill -{signal} {get_pid('telemetry2_0')}", shell=True, capture_output=True)
+    pid = get_pid('telemetry2_0')
+    print(f"Received Signal to kill telemetry2_0 {signal} with pid {pid}")
+    pids = pid.split()
+    if not pids or not all(value.isdigit() for value in pids):
+        print(f"Invalid telemetry2_0 pid: {pid}")
+        return ""
+    resp = subprocess.run(["kill", f"-{signal}", *pids], capture_output=True)
     print(resp.stdout.decode('utf-8'))
     print(resp.stderr.decode('utf-8'))
     return ""
@@ -81,7 +90,7 @@ def rbus_set_data(param: str, type:str, value: str):
     return subprocess.run(f"{RBUSCLI_SET_CMD} {param} {type} {value}", shell=True, capture_output=True).stdout.decode('utf-8')
 
 def get_pid(name: str):                                                                                                                        
-    return subprocess.run(f"pidof {name}", shell=True, capture_output=True).stdout.decode('utf-8').strip()
+    return subprocess.run(["pidof", name], capture_output=True).stdout.decode('utf-8').strip()
 
 def clear_dcmdlogs():
     subprocess.run(f"echo '' > {LOG_FILE}", shell=True)
