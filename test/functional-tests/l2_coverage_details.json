@@ -1,0 +1,18 @@
+{
+  "component_id": "dcm-agent",
+  "source_label": ".",
+  "test_suite": "test/functional-tests",
+  "test_aliases": {
+    "backup_logs_config_manager.feature": "test_backuplog_config_manager.py",
+    "backup_logs_engine.feature": "test_backup_engine.py",
+    "backup_logs_special_files.feature": "test_backuplogs_special_files.py",
+    "backup_logs_sys_integration.feature": "test_backuplogs_system_integration.py",
+    "dcm-agent_bootup_sequence.feature": "test_bootup_sequence.py",
+    "dcm-agent_check_file_existence.feature": "test_existence_of_dcmsettingsFile.py",
+    "dcm-agent_logupload_Uploadonreboot_MMenabled.feature": "test_log_upload_onreboot_MM_case.py",
+    "dcm-agent_logupload_Uploadonreboot_false.feature": "test_log_upload_onreboot_false_case.py",
+    "dcm-agent_logupload_Uploadonreboot_true.feature": "test_log_upload_onreboot_true_case.py",
+    "dcm-agent_start.feature": "test_start_dcm-agent.py",
+    "usblogupload.feature": "test_usb_logupload.py"
+  }
+}

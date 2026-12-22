@@ -67,9 +67,9 @@ def kill_dcmd(signal: int=9):
     print(resp.stderr.decode('utf-8'))
     for _ in range(50):
         if not get_pid('dcmd'):
-            break
+            return ""
         time.sleep(0.1)
-    return ""
+    raise RuntimeError(f"dcmd did not exit after signal {signal}")
 
 def kill_telemetry(signal: int=9):
     pid = get_pid('telemetry2_0')

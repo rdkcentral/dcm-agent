@@ -61,7 +61,15 @@ test_status=$?
 dcmd_pid=$(pidof dcmd 2>/dev/null || true)
 if [ -n "$dcmd_pid" ]; then
     kill -TERM "$dcmd_pid"
-    sleep 2
+    attempts=0
+    while kill -0 "$dcmd_pid" 2>/dev/null && [ "$attempts" -lt 50 ]; do
+        sleep 0.1
+        attempts=$((attempts + 1))
+    done
+    if kill -0 "$dcmd_pid" 2>/dev/null; then
+        echo "dcmd did not exit after SIGTERM" >&2
+        exit 1
+    fi
 fi
 
 # Capture, filter and report L2 coverage

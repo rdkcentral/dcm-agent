@@ -81,6 +81,7 @@ jobs:
             --features-dir test/functional-tests/features \
             --tests-dir    test/functional-tests/tests \
             --component   "DCM Agent" \
+            --report-details test/functional-tests/l2_coverage_details.json \
             --output      test/functional-tests/L2_Coverage.md
 
       - name: Commit L2_Coverage.md
