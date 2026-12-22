@@ -7,7 +7,7 @@ on:
     branches: [ develop ]
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   AUTOMATICS_UNAME: ${{ secrets.AUTOMATICS_UNAME }}
@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Check out shared L2 coverage tooling
         uses: actions/checkout@v4
@@ -28,6 +30,7 @@ jobs:
           repository: rdkcentral/docker-device-mgt-service-test
           ref: develop
           path: docker-device-mgt-service-test
+          persist-credentials: false
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v2
@@ -84,9 +87,34 @@ jobs:
             --report-details test/functional-tests/l2_coverage_details.json \
             --output      test/functional-tests/L2_Coverage.md
 
-      - name: Commit L2_Coverage.md
+      - name: Upload L2_Coverage.md
         if: github.event_name == 'push' && steps.copy_tracefile.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: L2_Coverage
+          path: test/functional-tests/L2_Coverage.md
+
+  publish-l2-coverage:
+    name: Publish L2 coverage report
+    needs: execute-L2-tests-on-pr
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download L2_Coverage.md
+        uses: actions/download-artifact@v4
+        with:
+          name: L2_Coverage
+          path: /tmp/l2-coverage-artifact
+
+      - name: Commit L2_Coverage.md
         run: |
+          cp /tmp/l2-coverage-artifact/L2_Coverage.md test/functional-tests/L2_Coverage.md
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add test/functional-tests/L2_Coverage.md
