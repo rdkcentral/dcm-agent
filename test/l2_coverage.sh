@@ -63,7 +63,8 @@ cov_report() {
     fi
 
     # Keep only dcm-agent sources: drop system/dependency headers and test code
-    lcov --remove "$COV_DIR/coverage_merged.info" '/usr/*' '*/unittest/*' '*/test/*' \
+    lcov --remove "$COV_DIR/coverage_merged.info" \
+         '/usr/*' '*/unittest/*' '*/test/*' '*/conftest.c' \
          --output-file "$COV_DIR/coverage.info" $LCOV_RC
 
     genhtml "$COV_DIR/coverage.info" \
