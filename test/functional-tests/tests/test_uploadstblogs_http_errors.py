@@ -279,20 +279,18 @@ class TestHTTPErrorRecovery:
         kill_uploadstblogs()
 
     @pytest.mark.order(1)
-    def test_exponential_backoff_timing(self):
-        """Test: Retry backoff increases exponentially"""
+    def test_network_failure_skips_retry_delay(self):
+        """Test: HTTP 000 failures fail over without delaying for path retries"""
         create_test_log_files(count=1)
         
-        # Unreachable server should use exponential backoff
+        # Network failures (HTTP 000) trigger fallback instead of path retries.
         args = "'' 0 0 0 HTTP http://192.0.2.1:8080 0 0 ''"
         
         start_time = time.time()
         result = run_uploadstblogs(args)
         elapsed = time.time() - start_time
         
-        # Total time should reflect exponential backoff pattern
-        # E.g., 1s + 2s + 4s + 8s = 15s minimum
-        assert elapsed >= 10, "Exponential backoff should be applied"
+        assert elapsed < 10, "HTTP 000 should fail over without retry delay"
         assert result.returncode in [0, 1], "Backoff test should complete"
 
     @pytest.mark.order(2)
