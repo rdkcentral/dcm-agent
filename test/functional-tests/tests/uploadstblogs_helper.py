@@ -88,14 +88,20 @@ def remove_lock_file():
 
 def get_uploadstblogs_pid():
     """Get PID of running uploadSTBLogs process"""
-    result = subprocess.run("pidof uploadSTBLogs", shell=True, capture_output=True, text=True)
+    result = subprocess.run(["pidof", "uploadSTBLogs"], capture_output=True, text=True)
     return result.stdout.strip()
 
 def kill_uploadstblogs(signal=9):
     """Kill uploadSTBLogs process"""
+    # SIGKILL skips the gcov dump, so use SIGTERM when L2 coverage is collected
+    if os.environ.get("DCM_COVERAGE_MODE") and signal == 9:
+        signal = 15
     pid = get_uploadstblogs_pid()
     if pid:
-        subprocess.run(f"kill -{signal} {pid}", shell=True)
+        pids = pid.split()
+        if not all(value.isdigit() for value in pids):
+            return False
+        subprocess.run(["kill", f"-{signal}", *pids])
         time.sleep(1)
         return True
     return False

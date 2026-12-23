@@ -219,13 +219,19 @@ def restore_default_properties():
 # ---------------------------------------------------------------------------
 
 def get_backup_logs_pid():
-    result = subprocess.run("pidof backup_logs", shell=True, capture_output=True, text=True)
+    result = subprocess.run(["pidof", "backup_logs"], capture_output=True, text=True)
     return result.stdout.strip()
 
 def kill_backup_logs(signal=9):
+    # SIGKILL skips the gcov dump, so use SIGTERM when L2 coverage is collected
+    if os.environ.get("DCM_COVERAGE_MODE") and signal == 9:
+        signal = 15
     pid = get_backup_logs_pid()
     if pid:
-        subprocess.run(f"kill -{signal} {pid}", shell=True)
+        pids = pid.split()
+        if not all(value.isdigit() for value in pids):
+            return False
+        subprocess.run(["kill", f"-{signal}", *pids])
         time.sleep(1)
         return True
     return False
