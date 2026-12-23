@@ -106,6 +106,7 @@ def kill_uploadstblogs(signal=9):
 def create_test_log_files(count=5, size_kb=100):
     """Create test log files in /opt/logs"""
     log_dir = "/opt/logs/PreviousLogs"
+    os.makedirs(log_dir, exist_ok=True)
     created_files = []
     for i in range(count):
         filename = f"{log_dir}/test_log_{i}.log"

@@ -285,7 +285,9 @@ class TestPrivacyModeAbort:
 
     @pytest.mark.order(5)
     def test_abort_lock_file_cleanup(self):
-        """Test: Lock file is released after privacy abort"""
+        """Test: Lock is released after privacy abort"""
+        import fcntl
+
         create_test_log_files(count=2)
         
         # Enable privacy mode
@@ -293,10 +295,12 @@ class TestPrivacyModeAbort:
         
         result = run_uploadstblogs(args)
         
-        # Check lock file is released
-        lock_exists = check_lock_file_exists()
-        # Lock should be released after abort
-        assert not lock_exists, "Lock should be released after abort"
+        # flock lock files intentionally persist; verify the lock can be acquired.
+        with open(LOCK_FILE, "a+") as lock_file:
+            try:
+                fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                pytest.fail("Lock should be released after abort")
 
     @pytest.mark.order(6)
     def test_concurrent_privacy_abort(self):

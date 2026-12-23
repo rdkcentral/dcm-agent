@@ -67,3 +67,12 @@ cd $WORKDIR
 # --coverage / -DUSECOV instrument dcm-agent, uploadstblogs, usbLogUpload and backup_logs for L2 lcov reports (see test/l2_coverage.sh)
 ./configure --prefix=${INSTALL_DIR} CFLAGS="-DRDK_LOGGER -DHAS_MAINTENANCE_MANAGER -DL2_TEST_ENABLED -DUSECOV -I$ROOT/iarmmgrs/maintenance/include -g -O0 --coverage" LDFLAGS="--coverage"
 make && make install
+
+# Build the direct-call uploadSTBLogs tests used by run_uploadstblogs_l2.sh.
+# Process-level L2 tests cannot cover most internal error and boundary branches.
+cd "$WORKDIR/uploadstblogs/unittest"
+automake --add-missing
+autoreconf --install
+./configure --enable-coverage
+make
+cd "$WORKDIR"

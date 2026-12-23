@@ -114,7 +114,7 @@ rbus_interface_gtest_CFLAGS = $(COMMON_CXXFLAGS)
 
 uploadstblogs_gtest_SOURCES = uploadstblogs_gtest.cpp ./mocks/mock_rdk_utils.cpp ./mocks/mock_rbus.cpp ./mocks/mock_curl.cpp
 uploadstblogs_gtest_CPPFLAGS = $(COMMON_CPPFLAGS)
-uploadstblogs_gtest_LDADD = $(COMMON_LDADD)
+uploadstblogs_gtest_LDADD = -L../src/.libs -luploadstblogs $(COMMON_LDADD)
 uploadstblogs_gtest_CXXFLAGS = $(COMMON_CXXFLAGS)
 uploadstblogs_gtest_CFLAGS = $(COMMON_CXXFLAGS)
 
