@@ -280,7 +280,7 @@ class TestRRDStrategy:
             # Should handle permission error
             assert result.returncode in [0, 1], "Permission error should be handled"
         finally:
-            os.chmod(rrd_file, 0o644)
+            os.chmod(rrd_file, 0o600)
 
 
 class TestRRDStrategyEdgeCases:

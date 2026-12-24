@@ -349,7 +349,7 @@ class TestOnDemandStrategyEdgeCases:
             # Should handle permission error
             assert result.returncode in [0, 1], "Permission error should be handled"
         finally:
-            os.chmod(log_file, 0o644)
+            os.chmod(log_file, 0o600)
 
     @pytest.mark.order(4)
     def test_ondemand_numeric_trigger_parsing(self):

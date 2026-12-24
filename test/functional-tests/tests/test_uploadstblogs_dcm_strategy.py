@@ -311,8 +311,8 @@ class TestDCMStrategyEdgeCases:
             # Should log permission error
             assert result.returncode in [0, 1], "Permission error should be handled"
         finally:
-            # Restore permission for cleanup
-            os.chmod(log_file, 0o644)
+            # Restore permission for cleanup (owner only)
+            os.chmod(log_file, 0o600)
 
     @pytest.mark.order(4)
     def test_dcm_disk_space_error(self):
