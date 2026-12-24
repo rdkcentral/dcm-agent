@@ -215,9 +215,17 @@ INT32 dcmUtilsCheckDaemonStatus()
     }
 
     DCMInfo("Opening new pid file\n");
-    fp = fopen(DCM_PID_FILE, "w");
-    if(fp == NULL) {
+    int fd = open(DCM_PID_FILE,
+              O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW,
+              0600);
+
+    if(fd < 0) {
         DCMWarn("Failed to open PID file %s\n", DCM_PID_FILE);
+        return DCM_FAILURE;
+    }
+    fp = fdopen(fd, "w");
+    if(fp == NULL) {
+        close(fd);
         return DCM_FAILURE;
     }
 

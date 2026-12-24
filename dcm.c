@@ -304,7 +304,7 @@ int main(int argc, char* argv[])
     }
 
     /* unmask the file mode */
-    umask(0);
+    umask(022);
 
     /* set new session */
     sid = setsid();
