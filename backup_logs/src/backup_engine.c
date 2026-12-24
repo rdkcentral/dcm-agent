@@ -73,8 +73,16 @@ int move_log_files_by_pattern(const char* source_dir, const char* dest_dir) {
             continue;
         }
         
-        /* Check if it's a regular file */
-        if (filePresentCheck(source_file) != 0) {
+        int dfd = dirfd(dir);
+
+        struct stat st;
+        if (fstatat(dfd, entry->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0)
+        {
+            continue;
+        }
+
+        if (!S_ISREG(st.st_mode))
+        {
             continue;
         }
         
@@ -427,7 +435,9 @@ int backup_and_recover_logs(const char* source, const char* dest,
         
         /* Use fstatat with AT_SYMLINK_NOFOLLOW on the directory fd (same pattern
          * as archive_manager.c) to detect file type without TOCTOU races.
-         * Symlinks whose target is a regular file are allowed through. */
+         * Detect file type without following symlinks.
+         * Only regular files are processed.
+        */
         struct stat file_stat;
         if (fstatat(dirfd, entry->d_name, &file_stat, AT_SYMLINK_NOFOLLOW) != 0) {
             continue;
@@ -437,12 +447,11 @@ int backup_and_recover_logs(const char* source, const char* dest,
             continue;
         }
         if (S_ISLNK(file_stat.st_mode)) {
-            /* Symlink: verify target is a regular file before allowing copy */
-            struct stat target_stat;
-            if (fstatat(dirfd, entry->d_name, &target_stat, 0) != 0 || !S_ISREG(target_stat.st_mode)) {
-                continue;
-            }
-        } else if (!S_ISREG(file_stat.st_mode)) {
+
+            RDK_LOG(RDK_LOG_WARN, LOG_BACKUP_LOGS, "Skipping symbolic link: %s\n", source_file);
+            continue;
+        }
+        if (!S_ISREG(file_stat.st_mode)) {
             continue;
         }
         

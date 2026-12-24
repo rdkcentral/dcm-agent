@@ -22,9 +22,16 @@
  * @brief Upload path handling implementation
  */
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
+#include <fcntl.h>      // open(), O_RDONLY, O_NOFOLLOW
+#include <sys/stat.h>   // struct stat, fstat(), S_ISREG
+#include <unistd.h>     // close()
 #include "path_handler.h"
 #include "verification.h"
 #include "md5_utils.h"
@@ -69,11 +76,19 @@ UploadResult execute_direct_path(RuntimeContext* ctx, SessionState* session)
     char *endpoint_url = (strlen(ctx->endpoint_url) > 0) ? 
                           ctx->endpoint_url : 
                           ctx->upload_http_link;
-    
-    if (!endpoint_url || strlen(endpoint_url) == 0) {
-        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
-                "[%s:%d] No valid upload URL configured (endpoint_url and upload_http_link both empty)\n",
+
+    if (!endpoint_url || endpoint_url[0] == '\0') {
+       RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+               "[%s:%d] No valid upload URL configured (endpoint_url and upload_http_link both empty)\n",
                 __FUNCTION__, __LINE__);
+       return UPLOADSTB_FAILED;
+    }
+
+    /* Reject non-HTTPS URLs */
+    if (strncmp(endpoint_url, "https://", 8) != 0) {
+        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+               "[%s:%d] Rejected non-HTTPS upload URL: %s\n",
+               __FUNCTION__, __LINE__, endpoint_url);
         return UPLOADSTB_FAILED;
     }
     
@@ -262,14 +277,33 @@ static UploadResult attempt_proxy_fallback(RuntimeContext* ctx, SessionState* se
     char proxy_url[1024] = {0};
     
     const char* results_file = HTTP_RESULTS_FILE(session->strategy);
-    FILE* result_file = fopen(results_file, "r");
-    if (!result_file || !fgets(s3_url, sizeof(s3_url), result_file)) {
+    int fd = open(results_file, O_RDONLY | O_NOFOLLOW);
+    if (fd < 0) {
         RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
+               "[%s:%d] Failed to securely open %s\n",
+               __FUNCTION__, __LINE__, results_file);
+        return UPLOADSTB_FAILED;
+     }
+
+     struct stat st;
+     if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
+         st.st_uid != geteuid()) {
+         close(fd);
+         return UPLOADSTB_FAILED;
+      }
+
+     FILE *result_file = fdopen(fd, "r");
+     if (!result_file) {
+         close(fd);
+         return UPLOADSTB_FAILED;
+      }
+     if (!fgets(s3_url, sizeof(s3_url), result_file)) {
+         RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB,
                 "[%s:%d] Could not read S3 URL from %s for proxy fallback\n",
                 __FUNCTION__, __LINE__, results_file);
         if (result_file) fclose(result_file);
         return UPLOADSTB_FAILED;
-    }
+     }
     fclose(result_file);
     
     // Remove trailing newline
