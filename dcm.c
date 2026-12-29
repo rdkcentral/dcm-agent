@@ -483,8 +483,8 @@ int main(int argc, char* argv[])
 #else
             ret = dcmSettingParseConf(g_pdcmHandle->pDcmSetHandle,
                                       pconfPath,
-                                      logCron,
-                                      difdCron);
+                                      g_pdcmHandle->logCron,
+                                      g_pdcmHandle->difdCron);
 #endif
             if(ret == DCM_SUCCESS) {
 #ifndef RDKE
