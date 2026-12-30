@@ -72,6 +72,13 @@ if [ -n "$dcmd_pid" ]; then
     fi
 fi
 
+pytest -v --json-report --json-report-summary \
+    --json-report-file "$RESULT_DIR/backup_logs.json" \
+    test/functional-tests/tests/test_backup_engine.py \
+    test/functional-tests/tests/test_backuplog_config_manager.py \
+    test/functional-tests/tests/test_backuplogs_special_files.py \
+    test/functional-tests/tests/test_backuplogs_system_integration.py || test_status=1
+
 # Capture, filter and report L2 coverage
 sh "$top_srcdir/test/l2_coverage.sh" report
 coverage_status=$?

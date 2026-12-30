@@ -25,6 +25,39 @@ Feature: backup_logs Engine Strategy Testing
     And the /opt/logs directory exists
     And the /opt/logs/PreviousLogs directory exists
 
+  @test_full_rotation_preserves_each_generation_content @hdd_disabled @rotation
+  Scenario: Full rotation preserves each retained generation
+    Given all four backup slots contain distinct log contents
+    And a new messages.txt file is available
+    When I execute backup_logs service
+    Then bak1 should become messages.txt
+    And bak2 should become bak1 and bak3 should become bak2
+    And the incoming log should become bak3
+
+  @test_rotated_log_patterns_preserve_content @pattern_matching
+  Scenario Outline: Rotated log names are moved without changing content
+    Given a file named "<filename>" exists in the source log directory
+    When I execute backup_logs service
+    Then that file should move to PreviousLogs with its contents unchanged
+
+    Examples:
+      | filename                 |
+      | test_rotated.log.1       |
+      | test_rotated.txt.2       |
+      | test_embedded.log.backup |
+
+  @test_nonmatching_files_are_not_archived @pattern_matching
+  Scenario Outline: Nonmatching files are not included in the backup
+    Given a file named "<filename>" exists in the source log directory
+    When I execute backup_logs service
+    Then that file should not appear in PreviousLogs
+
+    Examples:
+      | filename            |
+      | test_unmatched.bin  |
+      | test_bootlog_suffix |
+      | test_uppercase.LOG  |
+
   @hdd_enabled @strategy @positive
   Scenario: HDD-enabled strategy execution is logged
     Given the device property HDD_ENABLED is set to "true"  
