@@ -71,4 +71,5 @@ cd $WORKDIR
             -DHAS_MAINTENANCE_MANAGER \
             -DL2_TEST_ENABLED \
             -I$ROOT/iarmmgrs/maintenance/include"
+    LDFLAGS="--coverage"
 make && make install
