@@ -67,7 +67,8 @@ cd $WORKDIR
 ./configure \
     --prefix=${INSTALL_DIR} \
     --enable-rdke \
-    CFLAGS="-DRDK_LOGGER \
+    CFLAGS="-O0 -g --coverage \
+            -DRDK_LOGGER \
             -DHAS_MAINTENANCE_MANAGER \
             -DL2_TEST_ENABLED \
             -I$ROOT/iarmmgrs/maintenance/include"
