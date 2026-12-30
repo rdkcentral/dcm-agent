@@ -647,14 +647,13 @@ INT32 dcmSettingParseConf(VOID *pHandle, INT8 *pConffile,
             DCMError("Log upload (empty cron) failed: %d\n", result);
         }
 #endif
-    }
+  
     else {
           DCMInfo ("%s is present setting cron jobs\n", DCM_LOGUPLOAD_CRON);
     }
 #else
        DCMInfo("DCM cron scheduling is disabled on RDKE\n");
 #endif
-    }
 #ifdef RDKE
     if(strlen(pDifdCron) == 0) {
         DCMWarn("Maintenance schedule is empty\n");
