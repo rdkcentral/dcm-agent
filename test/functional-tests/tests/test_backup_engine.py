@@ -202,6 +202,32 @@ class TestHDDDisabledStrategy:
         logs = grep_backup_logs("Performing full rotation cycle")
         assert len(logs) > 0, "Full rotation cycle log should be present"
 
+    def test_full_rotation_preserves_each_generation_content(self):
+        generations = [
+            ("messages.txt", "current"),
+            ("bak1_messages.txt", "previous-one"),
+            ("bak2_messages.txt", "previous-two"),
+            ("bak3_messages.txt", "oldest"),
+        ]
+        for name, content in generations:
+            with open(os.path.join(PREV_LOG_PATH, name), "w") as stream:
+                stream.write(content)
+        with open(os.path.join(LOG_PATH, "messages.txt"), "w") as stream:
+            stream.write("incoming")
+
+        result = run_backup_logs()
+
+        assert result.returncode == 0, result.stderr
+        expected = {
+            "messages.txt": "previous-one",
+            "bak1_messages.txt": "previous-two",
+            "bak2_messages.txt": "oldest",
+            "bak3_messages.txt": "incoming",
+        }
+        for name, content in expected.items():
+            with open(os.path.join(PREV_LOG_PATH, name)) as stream:
+                assert stream.read() == content, name
+
     @pytest.mark.order(7)
     def test_last_reboot_marker_created(self):
         """Test: last_reboot marker created in PreviousLogs after HDD-disabled backup"""
@@ -260,3 +286,41 @@ class TestFilePatternMatching:
 
         assert file_exists_in(PREV_LOG_PATH, "bootlog"), \
             "'bootlog' file should be moved to PreviousLogs"
+
+    @pytest.mark.parametrize("filename", [
+        "test_rotated.log.1", "test_rotated.txt.2", "test_embedded.log.backup",
+    ])
+    def test_rotated_log_patterns_preserve_content(self, filename):
+        source = os.path.join(LOG_PATH, filename)
+        content = "pattern-matched backup content\n"
+        try:
+            with open(source, "w") as stream:
+                stream.write(content)
+
+            result = run_backup_logs()
+
+            assert result.returncode == 0, result.stderr
+            assert not os.path.exists(source), filename
+            with open(os.path.join(PREV_LOG_PATH, filename)) as stream:
+                assert stream.read() == content
+        finally:
+            if os.path.exists(source):
+                os.remove(source)
+
+    @pytest.mark.parametrize("filename", [
+        "test_unmatched.bin", "test_bootlog_suffix", "test_uppercase.LOG",
+    ])
+    def test_nonmatching_files_are_not_archived(self, filename):
+        source = os.path.join(LOG_PATH, filename)
+        content = "non-log content must remain\n"
+        try:
+            with open(source, "w") as stream:
+                stream.write(content)
+
+            result = run_backup_logs()
+
+            assert result.returncode == 0, result.stderr
+            assert not os.path.exists(os.path.join(PREV_LOG_PATH, filename))
+        finally:
+            if os.path.exists(source):
+                os.remove(source)

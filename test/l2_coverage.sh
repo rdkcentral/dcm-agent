@@ -49,6 +49,18 @@ cov_init() {
          --output-file "$COV_DIR/coverage_base.info" $LCOV_RC
 }
 
+baseline_is_current() {
+    [ -f "$COV_DIR/coverage_base.info" ] || return 1
+
+    for notes in $(find "$SRC_DIR" -name '*.gcno' -type f -print); do
+        if [ "$notes" -nt "$COV_DIR/coverage_base.info" ]; then
+            return 1
+        fi
+    done
+
+    return 0
+}
+
 cov_report() {
     install_lcov
     lcov --capture --directory "$SRC_DIR" \
@@ -79,7 +91,7 @@ cov_report() {
 
 case "$1" in
     init)   cov_init ;;
-    ensure) [ -f "$COV_DIR/coverage_base.info" ] || cov_init ;;
+    ensure) baseline_is_current || cov_init ;;
     report) cov_report ;;
     *)      echo "Usage: $0 {init|ensure|report}"; exit 1 ;;
 esac

@@ -34,6 +34,11 @@ mkdir -p "$RESULT_DIR"
 echo "LOG.RDK.DEFAULT" >> /etc/debug.ini
 
 # Ensure properties files exist
+touch /etc/device.properties /etc/include.properties
+
+if command -v ldconfig >/dev/null 2>&1; then
+    ldconfig
+fi
 
 if grep -q '^RDK_PROFILE=' /etc/device.properties; then
   sed -i 's/^RDK_PROFILE=.*/RDK_PROFILE=TV/' /etc/device.properties
@@ -41,11 +46,15 @@ else
   echo 'RDK_PROFILE=TV' >> /etc/device.properties
 fi
 
-if ! grep -q "LOG_PATH=/opt/logs/" /etc/include.properties; then
+if grep -q '^LOG_PATH=' /etc/include.properties; then
+    sed -i 's#^LOG_PATH=.*#LOG_PATH=/opt/logs/#' /etc/include.properties
+else
     echo "LOG_PATH=/opt/logs/" >> /etc/include.properties
 fi
 
-if ! grep -q "PERSISTENT_PATH=/opt/" /etc/include.properties; then
+if grep -q '^PERSISTENT_PATH=' /etc/include.properties; then
+    sed -i 's#^PERSISTENT_PATH=.*#PERSISTENT_PATH=/opt/#' /etc/include.properties
+else
     echo "PERSISTENT_PATH=/opt/" >> /etc/include.properties
 fi
 
@@ -152,6 +161,59 @@ echo "13. Running Sync Gate - Telemetry Prevlogs Sentinel Tests..."
 pytest -v --json-report --json-report-summary \
     --json-report-file $RESULT_DIR/sync_gate_telemetry_prevlogs.json test/functional-tests/tests/test_uploadstblogs_sync_gate_telemetry_prevlogs.py
 
+# Sync-gate suites remove PreviousLogs; restore it and clear any stale lock
+prepare_env() {
+    mkdir -p /opt/logs/PreviousLogs
+    rm -f /tmp/.log-upload.lock
+}
+
+echo ""
+echo "14. Running DCM Strategy Tests..."
+prepare_env
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/dcm_strategy.json test/functional-tests/tests/test_uploadstblogs_dcm_strategy.py
+
+echo ""
+echo "15. Running On-Demand Strategy Tests..."
+prepare_env
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/ondemand_strategy.json test/functional-tests/tests/test_uploadstblogs_ondemand_strategy.py
+
+echo ""
+echo "16. Running RRD Strategy Tests..."
+prepare_env
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/rrd_strategy.json test/functional-tests/tests/test_uploadstblogs_rrd_strategy.py
+
+echo ""
+echo "17. Running HTTP Error Handling Tests..."
+prepare_env
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/http_errors.json test/functional-tests/tests/test_uploadstblogs_http_errors.py
+
+echo ""
+echo "18. Running CodeBig Fallback Tests..."
+prepare_env
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/codebig_fallback.json test/functional-tests/tests/test_uploadstblogs_codebig_fallback.py
+
+echo ""
+echo "19. Running Privacy Abort Tests..."
+prepare_env
+pytest -v --json-report --json-report-summary \
+    --json-report-file $RESULT_DIR/privacy_abort.json test/functional-tests/tests/test_uploadstblogs_privacy_abort.py
+
+echo ""
+echo "20. Running uploadSTBLogs Unit Tests..."
+gtest_fail=0
+for gtest in "$top_srcdir"/uploadstblogs/unittest/*_gtest; do
+    if [ -x "$gtest" ]; then
+        "$gtest" --gtest_brief=1 || gtest_fail=1
+    fi
+done
+if [ "$gtest_fail" -ne 0 ]; then
+    echo "One or more uploadSTBLogs unit tests failed" >&2
+fi
 
 echo ""
 echo "====================================="
@@ -162,3 +224,12 @@ echo ""
 
 # Capture, filter and report L2 coverage (cumulative with run_l2.sh data)
 sh "$top_srcdir/test/l2_coverage.sh" report
+
+# Report the component-specific result; repository-wide coverage is diluted by
+# dcm, backup_logs, and usbLogUpload sources not targeted by this runner.
+lcov --extract /tmp/l2_coverage/coverage.info \
+    "$top_srcdir/uploadstblogs/src/*.c" \
+    --output-file /tmp/l2_coverage/uploadstblogs.info \
+    --rc lcov_branch_coverage=1
+lcov --summary /tmp/l2_coverage/uploadstblogs.info \
+    --rc lcov_branch_coverage=1
