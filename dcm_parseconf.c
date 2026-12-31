@@ -627,7 +627,7 @@ INT32 dcmSettingParseConf(VOID *pHandle, INT8 *pConffile,
     else {
         DCMWarn ("Nothing to do here for uploadCheck value = %d\n", uploadCheck);
     }
-
+#ifndef RDKE
     if(strlen(pLogCron) == 0) {
         DCMWarn ("Uploading logs as DCM response is either null or not present\n");
         
@@ -647,15 +647,24 @@ INT32 dcmSettingParseConf(VOID *pHandle, INT8 *pConffile,
             DCMError("Log upload (empty cron) failed: %d\n", result);
         }
 #endif
-    }
+  
     else {
-        DCMInfo ("%s is present setting cron jobs\n", DCM_LOGUPLOAD_CRON);
+          DCMInfo ("%s is present setting cron jobs\n", DCM_LOGUPLOAD_CRON);
     }
-
+#else
+       DCMInfo("DCM cron scheduling is disabled on RDKE\n");
+#endif
+#ifdef RDKE
+    if(strlen(pDifdCron) == 0) {
+        DCMWarn("Maintenance schedule is empty\n");
+    } else {
+        DCMInfo("Maintenance schedule received; Maintenance Manager owns the flow\n");
+    }
+#else
     if(strlen(pDifdCron) == 0) {
         DCMWarn ("difdCron is empty\n");
     }
-
+#endif
     dcmSettingJsonUnInit(&pJsonHandle);
 
     /* Parse the conf file and store in opt and tmp folder which is used by other modules */
@@ -753,7 +762,8 @@ INT8* dcmSettingsGetUploadURL(VOID *pHandle)
 /* Add here */
 static BOOL isValidRdkPath(const char *path)
 {
-    if (path == NULL || path[0] != '/')
+    if (path == NULL || path[0] != '/')
+
         return 0;
 
     while (*path)
@@ -794,12 +804,13 @@ INT32 dcmSettingsInit(VOID **ppdcmSetHandle)
         strcpy(pdcmSetHandle->cRdkPath, DCM_LIB_PATH);
     }  
 
+    INT8 maintenanceValue[16] = {0};
     if(dcmSettingGetValueFromFile(pdcmSetHandle->ctBuff, DEVICE_PROP_FILE, "ENABLE_MAINTENANCE",
-                                  pdcmSetHandle->ctBuff, "=")) {
-        g_bMMEnable = 0;
+                                  maintenanceValue, "=") == DCM_SUCCESS) {
+        g_bMMEnable = (strcmp(maintenanceValue, "true") == 0);
     }
     else {
-        g_bMMEnable = 1;
+        g_bMMEnable = 0;
     }
 
     return ret;
@@ -851,10 +862,12 @@ VOID dcmSettingsUnInit(VOID *pdcmSetHandle)
  }
 
 #ifdef GTEST_ENABLE
+#ifdef HAS_MAINTENANCE_MANAGER
 INT32 (*getdcmSettingSaveMaintenance(void))(INT8*, INT8*)
 {
     return &dcmSettingSaveMaintenance;
 }
+#endif
 INT32 (*getdcmSettingJsonInit(void))(DCMSettingsHandle *pdcmSetHandle, INT8*, VOID **)
 {
     return &dcmSettingJsonInit;

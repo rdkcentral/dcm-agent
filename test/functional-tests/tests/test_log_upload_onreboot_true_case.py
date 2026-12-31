@@ -27,10 +27,10 @@ import json
 @pytest.mark.run(order=1)
 def test_fw_cron_scheduled():
     sleep(540)
-    assert "Scheduling DCM_FW_UPDATE Job handle" in grep_dcmdlogs("Scheduling DCM_FW_UPDATE Job handle")
+    assert "Scheduling DCM_FW_UPDATE Job handle" not in grep_dcmdlogs("Scheduling DCM_FW_UPDATE Job handle")
 
 @pytest.mark.run(order=2)
 def test_fwupdate_script_started():
-    assert "Start FW update Script"  in grep_dcmdlogs("Start FW update Script")
+    assert "Start FW update Script" not in grep_dcmdlogs("Start FW update Script")
    # assert "Starting SoftwareUpdate Utility Script..." in grep_dcmdlogs("Starting SoftwareUpdate Utility Script...")
    #assert "trigger type=" in grep_dcmdlogs("trigger type=")

@@ -64,6 +64,13 @@ make
 make install
 
 cd $WORKDIR
-# --coverage instruments dcm-agent, uploadstblogs, usbLogUpload and backup_logs for L2 lcov reports (see test/l2_coverage.sh)
-./configure --prefix=${INSTALL_DIR} CFLAGS="-DRDK_LOGGER -DHAS_MAINTENANCE_MANAGER -DL2_TEST_ENABLED -I$ROOT/iarmmgrs/maintenance/include -g -O0 --coverage" LDFLAGS="--coverage"
+./configure \
+    --prefix=${INSTALL_DIR} \
+    --enable-rdke \
+    CFLAGS="-O0 -g --coverage \
+            -DRDK_LOGGER \
+            -DHAS_MAINTENANCE_MANAGER \
+            -DL2_TEST_ENABLED \
+            -I$ROOT/iarmmgrs/maintenance/include"
+    LDFLAGS="--coverage"
 make && make install
