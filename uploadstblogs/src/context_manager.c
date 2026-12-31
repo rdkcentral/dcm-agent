@@ -461,10 +461,12 @@ bool load_tr181_params(RuntimeContext* ctx)
     if (!rbus_get_string_param("Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.LogUploadEndpoint.URL",
                                ctx->endpoint_url, 
                                sizeof(ctx->endpoint_url))) {
-        RDK_LOG(RDK_LOG_WARN, LOG_UPLOADSTB, "[%s:%d] Failed to get LogUploadEndpoint.URL\n", 
-                __FUNCTION__, __LINE__);
+        ctx->endpoint_url[0] = '\0';
     }
-
+    else if (strncmp(ctx->endpoint_url, "https://", 8) != 0) {
+        RDK_LOG(RDK_LOG_ERROR, LOG_UPLOADSTB, "Rejected non-HTTPS upload URL: %s\n", ctx->endpoint_url);
+        ctx->endpoint_url[0] = '\0';
+}
     // Load EncryptCloudUpload Enable flag (boolean parameter)
     // Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.EncryptCloudUpload.Enable
     if (!rbus_get_bool_param("Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.EncryptCloudUpload.Enable",

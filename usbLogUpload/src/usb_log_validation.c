@@ -24,6 +24,7 @@
 
 #include "usb_log_validation.h"
 #include "usb_log_utils.h"
+#include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -41,26 +42,48 @@ int validate_usb_mount_point(const char *mount_point)
         return -1;
     }
     
-    /* Check if USB mount point directory exists */
-    if (access(mount_point, F_OK) != 0) {
+    struct stat st;
+
+    /* Refuse symlinks and require a real directory */
+    if (lstat(mount_point, &st) != 0) {
+
         char timestamp_buf[32] = {0};
-        
-        /* Get timestamp for logging */
-        if (get_current_timestamp(timestamp_buf, sizeof(timestamp_buf)) != 0) {
+
+        if (get_current_timestamp(timestamp_buf,  sizeof(timestamp_buf)) != 0) {
             strcpy(timestamp_buf, "00/00/00-00:00:00");
         }
-        
-        /* Log error using RDK logger (matches original script) */
-        RDK_LOG(RDK_LOG_ERROR, LOG_USB_UPLOAD, 
-                "[%s:%d] %s ERROR! USB drive is not mounted at %s\n", 
-                __FUNCTION__, __LINE__, timestamp_buf, mount_point);
-        
-        return 2; /* Exit code 2 matches original script: "No USB" */
-    }
-    
-    return 0;
-}
 
+        RDK_LOG(RDK_LOG_ERROR, LOG_USB_UPLOAD, 
+                 "[%s:%d] %s ERROR! USB drive is not mounted at %s\n", 
+                  __FUNCTION__, __LINE__, 
+                  timestamp_buf, mount_point);
+
+         return 2;
+    }
+
+    /* Reject symbolic links */
+    if (S_ISLNK(st.st_mode)) {
+
+         RDK_LOG(RDK_LOG_ERROR, LOG_USB_UPLOAD, 
+                 "[%s:%d] ERROR! USB mount point is a symbolic link: %s\n",
+                 __FUNCTION__, __LINE__,
+                 mount_point);
+
+         return 2;
+     }
+
+     /* Must be a directory */
+     if (!S_ISDIR(st.st_mode)) {
+
+          RDK_LOG(RDK_LOG_ERROR, LOG_USB_UPLOAD,
+                  "[%s:%d] ERROR! USB mount point is not a directory: %s\n",
+                   __FUNCTION__, __LINE__,
+                   mount_point);
+
+          return 2;
+      }
+   return 0;
+  }
 /**
  * @brief Validate input parameters
  * 

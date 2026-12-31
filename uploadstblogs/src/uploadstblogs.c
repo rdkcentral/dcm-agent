@@ -183,11 +183,18 @@ bool acquire_lock(const char* lock_path)
     }
     
     // Open lock file for writing (create if doesn't exist)
-    lock_fd = open(lock_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (lock_fd == -1) {
-        perror("Failed to open lock file");
-        return false;
-    }
+    lock_fd = open(lock_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
+    if (lock_fd >= 0)
+    {
+        struct stat st;
+
+        if (fstat(lock_fd, &st) != 0 || !S_ISREG(st.st_mode))
+        {
+            close(lock_fd);
+            lock_fd = -1;
+            return false;
+         }
+     }
     
     // Try to acquire exclusive non-blocking lock (matches script flock -n)
     if (flock(lock_fd, LOCK_EX | LOCK_NB) == -1) {
