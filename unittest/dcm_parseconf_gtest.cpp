@@ -417,6 +417,19 @@ TEST_F(DcmSettingSaveMaintenanceTest, SaveMaintenance_ValidCronAndTimezone_Write
     EXPECT_THAT(fileContent, ::testing::HasSubstr("tz_mode=\"EST\"")); 
 }
 
+TEST_F(DcmSettingSaveMaintenanceTest, SaveMaintenance_LongCronToken_NoCrash)
+{
+    INT8 cronPattern[] = "12345678901234567890 98765432109876543210 * * *";
+    INT8 timezone[] = "UTC";
+
+    auto fn = getdcmSettingSaveMaintenance();
+
+    EXPECT_EQ(fn(cronPattern, timezone), DCM_SUCCESS);
+
+    std::string fileContent = readFileContents(DCM_MAINT_CONF_PATH);
+
+    EXPECT_FALSE(fileContent.empty());
+}
 
 class DcmSettingJsonInitTest : public ::testing::Test {
 protected:
@@ -526,6 +539,24 @@ TEST_F(DcmSettingJsonInitTest, JsonWithTelemetryData_RemovesTelemetryAndReturnsS
     // Verify other data is still present
     cJSON* urlItem = cJSON_GetObjectItem(json, "uploadRepository:URL");
     EXPECT_NE(urlItem, nullptr);
+}
+
+TEST_F(DcmSettingJsonInitTest, TelemetryStringAtBeginning_NoCrash)
+{
+    std::string beginFile = "test_begin_telemetry.json";
+
+    std::ofstream ofs(beginFile);
+    ofs << "urn:settings:TelemetryProfile";
+    ofs.close();
+
+    INT32 result =
+        jsonInit(&handle,
+                 (INT8*)beginFile.c_str(),
+                 &jsonHandle);
+
+    EXPECT_EQ(result, DCM_FAILURE);
+
+    remove(beginFile.c_str());
 }
 
 // ======================= Invalid Input Tests =======================
