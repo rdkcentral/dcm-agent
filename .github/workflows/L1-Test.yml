@@ -1,5 +1,5 @@
 
-name: L1 Unit Tests
+name: L1-tests
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ env:
   AUTOMATICS_PASSCODE: ${{ secrets.AUTOMATICS_PASSCODE }}
 
 jobs:
-  execute-L1-tests-on-pr:
+  L1-tests:
     name: Execute L1 test suite in test container environment
     runs-on: ubuntu-latest
 
@@ -42,7 +42,7 @@ jobs:
 
   upload-test-results:
     name: Upload L1 test results to automatic test result management system
-    needs: execute-L1-tests-on-pr
+    needs: L1-tests
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/rdkcentral/docker-rdk-ci:latest
